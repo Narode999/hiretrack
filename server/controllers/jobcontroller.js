@@ -1,8 +1,14 @@
 
 import Job from "../models/Job.js";
+import mongoose from "mongoose";
 
 // 1. Create Job
 export const createJob = async (req, res) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+  return res.status(400).json({
+    message: "Invalid job ID",
+  });
+}
   try {
     const {
       company,
@@ -86,14 +92,44 @@ export const getJobById = async (req, res) => {
 };
 
 // 4. Update Job
+
 export const updateJob = async (req, res) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+  return res.status(400).json({
+    message: "Invalid job ID",
+  });
+}
   try {
+    const allowedFields = [
+      "company",
+      "position",
+      "location",
+      "jobType",
+      "status",
+      "jobLink",
+      "appliedDate",
+    ];
+
+    const updates = {};
+
+    for (const field of allowedFields) {
+      if (Object.hasOwn(req.body, field)) {
+        updates[field] = req.body[field];
+      }
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({
+        message: "No valid fields provided for update",
+      });
+    }
+
     const job = await Job.findOneAndUpdate(
       {
         _id: req.params.id,
         user: req.user.userId,
       },
-      req.body,
+      updates,
       {
         new: true,
         runValidators: true,
@@ -111,15 +147,21 @@ export const updateJob = async (req, res) => {
       job,
     });
   } catch (error) {
+    console.error("Update Job Error:", error.message);
+
     res.status(500).json({
       message: "Failed to update job application",
-      error: error.message,
     });
   }
 };
 
 // 5. Delete Job
 export const deleteJob = async (req, res) => {
+ if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+  return res.status(400).json({
+    message: "Invalid job ID",
+  });
+}
   try {
     const job = await Job.findOneAndDelete({
       _id: req.params.id,
