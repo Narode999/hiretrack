@@ -1,7 +1,8 @@
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import API from "../services/api";
+import "./Dashboard.css";
 
 function Dashboard() {
   const navigate = useNavigate();
@@ -20,10 +21,14 @@ function Dashboard() {
   const [message, setMessage] = useState("");
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [editingJobId, setEditingJobId] = useState(null);
+  const [showForm, setShowForm] = useState(false);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("All");
 
-  // Fetch all jobs
-  const fetchJobs = async () => {
+  // Fetch jobs
+  const fetchJobs = useCallback(async () => {
     try {
       const response = await API.get("/jobs");
       setJobs(response.data.jobs || []);
@@ -34,11 +39,11 @@ function Dashboard() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchJobs();
-  }, []);
+  }, [fetchJobs]);
 
   // Logout
   const handleLogout = () => {
@@ -48,16 +53,17 @@ function Dashboard() {
 
   // Handle form inputs
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
+    setFormData((previous) => ({
+      ...previous,
       [e.target.name]: e.target.value,
-    });
+    }));
   };
 
-  // Add or Update Job
+  // Add or update job
   const handleSubmit = async (e) => {
     e.preventDefault();
     setMessage("");
+    setSaving(true);
 
     try {
       const jobData = { ...formData };
@@ -71,25 +77,26 @@ function Dashboard() {
           `/jobs/${editingJobId}`,
           jobData
         );
-
         setMessage(response.data.message);
-        setEditingJobId(null);
       } else {
         const response = await API.post("/jobs", jobData);
-
         setMessage(response.data.message);
       }
 
+      setEditingJobId(null);
       setFormData(initialFormData);
+      setShowForm(false);
       await fetchJobs();
     } catch (error) {
       setMessage(
         error.response?.data?.message || "Failed to save job"
       );
+    } finally {
+      setSaving(false);
     }
   };
 
-  // Edit Job
+  // Edit job
   const handleEdit = (job) => {
     setEditingJobId(job._id);
 
@@ -105,27 +112,29 @@ function Dashboard() {
         : "",
     });
 
+    setShowForm(true);
     setMessage("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // Cancel Edit
+  // Cancel form
   const handleCancelEdit = () => {
     setEditingJobId(null);
     setFormData(initialFormData);
+    setShowForm(false);
     setMessage("");
   };
 
-  // Delete Job
+  // Delete job
   const handleDelete = async (jobId) => {
     const confirmed = window.confirm(
-      "Are you sure you want to delete this job?"
+      "Are you sure you want to delete this job application?"
     );
 
     if (!confirmed) return;
 
     try {
       const response = await API.delete(`/jobs/${jobId}`);
-
       setMessage(response.data.message);
       await fetchJobs();
     } catch (error) {
@@ -135,140 +144,431 @@ function Dashboard() {
     }
   };
 
+  // Dashboard statistics
+  const stats = useMemo(() => {
+    return {
+      total: jobs.length,
+      applied: jobs.filter((job) => job.status === "Applied").length,
+      interview: jobs.filter((job) => job.status === "Interview").length,
+      offers: jobs.filter((job) => job.status === "Offer").length,
+      rejected: jobs.filter((job) => job.status === "Rejected").length,
+    };
+  }, [jobs]);
+
+  // Search and filter
+  const filteredJobs = useMemo(() => {
+    return jobs.filter((job) => {
+      const searchText = search.toLowerCase();
+
+      const matchesSearch =
+        (job.company || "").toLowerCase().includes(searchText) ||
+        (job.position || "").toLowerCase().includes(searchText) ||
+        (job.location || "").toLowerCase().includes(searchText);
+
+      const matchesStatus =
+        statusFilter === "All" || job.status === statusFilter;
+
+      return matchesSearch && matchesStatus;
+    });
+  }, [jobs, search, statusFilter]);
+
+  const formatDate = (date) => {
+    if (!date) return "Not specified";
+
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      return "Not specified";
+    }
+
+    return parsedDate.toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  };
+
   return (
-    <div>
-      <h1>HireTrack Dashboard</h1>
+    <div className="hiretrack-layout">
+      <aside className="sidebar">
+        <div className="brand">
+          <span className="brand-icon">H</span>
+          <span>HireTrack</span>
+        </div>
 
-      <p>Welcome to your job application dashboard.</p>
+        <div className="sidebar-label">WORKSPACE</div>
 
-      <button onClick={handleLogout}>Logout</button>
+        <nav className="sidebar-nav">
+          <a href="#overview" className="nav-link active">
+            <span>▦</span> Overview
+          </a>
 
-      <hr />
+          <a href="#applications" className="nav-link">
+            <span>▤</span> Applications
+          </a>
 
-      <h2>
-        {editingJobId ? "Edit Job Application" : "Add Job Application"}
-      </h2>
-
-      <form onSubmit={handleSubmit}>
-        <input
-          name="company"
-          placeholder="Company Name"
-          value={formData.company}
-          onChange={handleChange}
-          required
-        />
-
-        <br /><br />
-
-        <input
-          name="position"
-          placeholder="Job Position"
-          value={formData.position}
-          onChange={handleChange}
-          required
-        />
-
-        <br /><br />
-
-        <input
-          name="location"
-          placeholder="Location"
-          value={formData.location}
-          onChange={handleChange}
-        />
-
-        <br /><br />
-
-        <select
-          name="jobType"
-          value={formData.jobType}
-          onChange={handleChange}
-        >
-          <option>Full-time</option>
-          <option>Internship</option>
-          <option>Part-time</option>
-          <option>Remote</option>
-        </select>
-
-        <br /><br />
-
-        <select
-          name="status"
-          value={formData.status}
-          onChange={handleChange}
-        >
-          <option>Applied</option>
-          <option>Interview</option>
-          <option>Rejected</option>
-          <option>Offer</option>
-        </select>
-
-        <br /><br />
-
-        <input
-          name="jobLink"
-          type="url"
-          placeholder="Job Link (optional)"
-          value={formData.jobLink}
-          onChange={handleChange}
-        />
-
-        <br /><br />
-
-        <label>Applied Date:</label>
-
-        <input
-          name="appliedDate"
-          type="date"
-          value={formData.appliedDate}
-          onChange={handleChange}
-        />
-
-        <br /><br />
-
-        <button type="submit">
-          {editingJobId ? "Save Changes" : "Add Job"}
-        </button>
-
-        {editingJobId && (
-          <button type="button" onClick={handleCancelEdit}>
-            Cancel Edit
+          <button
+            className="nav-link sidebar-add"
+            onClick={() => {
+              setEditingJobId(null);
+              setFormData(initialFormData);
+              setShowForm(true);
+              setMessage("");
+            }}
+          >
+            <span>＋</span> Add Application
           </button>
-        )}
-      </form>
+        </nav>
 
-      <p>{message}</p>
-
-      <hr />
-
-      <h2>My Job Applications</h2>
-
-      {loading ? (
-        <p>Loading jobs...</p>
-      ) : jobs.length === 0 ? (
-        <p>No job applications found.</p>
-      ) : (
-        jobs.map((job) => (
-          <div key={job._id}>
-            <h3>{job.company}</h3>
-
-            <p>Position: {job.position}</p>
-            <p>Location: {job.location || "Not specified"}</p>
-            <p>Job Type: {job.jobType}</p>
-            <p>Status: {job.status}</p>
-
-            <button onClick={() => handleEdit(job)}>
-              Edit
-            </button>
-
-            <button onClick={() => handleDelete(job._id)}>
-              Delete
-            </button>
-
-            <hr />
+        <div className="sidebar-bottom">
+          <div className="sidebar-tip">
+            <span>💡</span>
+            <h4>Stay organized</h4>
+            <p>Keep track of every opportunity in one place.</p>
           </div>
-        ))
-      )}
+
+          <button className="logout-button" onClick={handleLogout}>
+            <span>↪</span> Logout
+          </button>
+        </div>
+      </aside>
+
+      <main className="dashboard-main" id="overview">
+        <header className="topbar">
+          <div>
+            <p className="breadcrumb">Workspace / Overview</p>
+            <h1>Dashboard</h1>
+          </div>
+
+          <button
+            className="primary-button"
+            onClick={() => {
+              setEditingJobId(null);
+              setFormData(initialFormData);
+              setShowForm(true);
+              setMessage("");
+            }}
+          >
+            + Add Application
+          </button>
+        </header>
+
+        <section className="welcome-section">
+          <div>
+            <h2>Welcome back! 👋</h2>
+            <p>Here's an overview of your job search journey.</p>
+          </div>
+          <div className="welcome-decoration">✦</div>
+        </section>
+
+        <section className="stats-grid">
+          <div className="stat-card">
+            <div className="stat-top">
+              <span>Total Applications</span>
+              <span className="stat-icon purple">▦</span>
+            </div>
+            <h2>{stats.total}</h2>
+            <p>All applications</p>
+          </div>
+
+          <div className="stat-card">
+            <div className="stat-top">
+              <span>Applied</span>
+              <span className="stat-icon blue">↗</span>
+            </div>
+            <h2>{stats.applied}</h2>
+            <p>Applications submitted</p>
+          </div>
+
+          <div className="stat-card">
+            <div className="stat-top">
+              <span>Interviews</span>
+              <span className="stat-icon orange">◷</span>
+            </div>
+            <h2>{stats.interview}</h2>
+            <p>Interview opportunities</p>
+          </div>
+
+          <div className="stat-card">
+            <div className="stat-top">
+              <span>Offers</span>
+              <span className="stat-icon green">✓</span>
+            </div>
+            <h2>{stats.offers}</h2>
+            <p>Offers received</p>
+          </div>
+
+          <div className="stat-card">
+            <div className="stat-top">
+              <span>Rejected</span>
+              <span className="stat-icon red">×</span>
+            </div>
+            <h2>{stats.rejected}</h2>
+            <p>Unsuccessful applications</p>
+          </div>
+        </section>
+
+        {message && (
+          <div className="message-box" role="status">
+            {message}
+            <button onClick={() => setMessage("")}>×</button>
+          </div>
+        )}
+
+        {showForm && (
+          <section className="form-panel">
+            <div className="section-heading">
+              <div>
+                <h2>
+                  {editingJobId
+                    ? "Edit Application"
+                    : "Add New Application"}
+                </h2>
+                <p>Enter the details of your job application.</p>
+              </div>
+
+              <button
+                className="close-button"
+                onClick={handleCancelEdit}
+                aria-label="Close form"
+              >
+                ×
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="job-form">
+              <div className="form-grid">
+                <div className="form-group">
+                  <label>Company Name *</label>
+                  <input
+                    name="company"
+                    placeholder="e.g. Google"
+                    value={formData.company}
+                    onChange={handleChange}
+                    required
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>Job Position *</label>
+                  <input
+                    name="position"
+                    placeholder="e.g. Software Developer"
+                    value={formData.position}
+                    onChange={handleChange}
+                    required
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>Location</label>
+                  <input
+                    name="location"
+                    placeholder="e.g. Pune"
+                    value={formData.location}
+                    onChange={handleChange}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label>Job Type</label>
+                  <select
+                    name="jobType"
+                    value={formData.jobType}
+                    onChange={handleChange}
+                  >
+                    <option>Full-time</option>
+                    <option>Internship</option>
+                    <option>Part-time</option>
+                    <option>Remote</option>
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label>Application Status</label>
+                  <select
+                    name="status"
+                    value={formData.status}
+                    onChange={handleChange}
+                  >
+                    <option>Applied</option>
+                    <option>Interview</option>
+                    <option>Rejected</option>
+                    <option>Offer</option>
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label>Applied Date</label>
+                  <input
+                    name="appliedDate"
+                    type="date"
+                    value={formData.appliedDate}
+                    onChange={handleChange}
+                  />
+                </div>
+
+                <div className="form-group full-width">
+                  <label>Job Link</label>
+                  <input
+                    name="jobLink"
+                    type="url"
+                    placeholder="https://company.com/careers"
+                    value={formData.jobLink}
+                    onChange={handleChange}
+                  />
+                </div>
+              </div>
+
+              <div className="form-actions">
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={handleCancelEdit}
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  className="primary-button"
+                  disabled={saving}
+                >
+                  {saving
+                    ? "Saving..."
+                    : editingJobId
+                    ? "Save Changes"
+                    : "Add Application"}
+                </button>
+              </div>
+            </form>
+          </section>
+        )}
+
+        <section className="applications-section" id="applications">
+          <div className="section-heading applications-heading">
+            <div>
+              <h2>My Applications</h2>
+              <p>Manage and track all your job applications.</p>
+            </div>
+
+            <span className="application-count">
+              {filteredJobs.length} Applications
+            </span>
+          </div>
+
+          <div className="filter-bar">
+            <div className="search-box">
+              <span>⌕</span>
+              <input
+                type="search"
+                placeholder="Search company, position or location..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+
+            <select
+              className="filter-select"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
+              <option value="All">All Statuses</option>
+              <option value="Applied">Applied</option>
+              <option value="Interview">Interview</option>
+              <option value="Rejected">Rejected</option>
+              <option value="Offer">Offer</option>
+            </select>
+          </div>
+
+          {loading ? (
+            <div className="empty-state">
+              <p>Loading your applications...</p>
+            </div>
+          ) : filteredJobs.length === 0 ? (
+            <div className="empty-state">
+              <div className="empty-icon">▤</div>
+              <h3>
+                {jobs.length === 0
+                  ? "No applications yet"
+                  : "No matching applications"}
+              </h3>
+              <p>
+                {jobs.length === 0
+                  ? "Start tracking your job search by adding your first application."
+                  : "Try changing your search or status filter."}
+              </p>
+
+              {jobs.length === 0 && (
+                <button
+                  className="primary-button"
+                  onClick={() => setShowForm(true)}
+                >
+                  + Add Your First Application
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="jobs-grid">
+              {filteredJobs.map((job) => (
+                <article className="job-card" key={job._id}>
+                  <div className="job-card-top">
+                    <div className="company-avatar">
+                      {(job.company || "?").charAt(0).toUpperCase()}
+                    </div>
+
+                    <span
+                      className={`status-badge ${(job.status || "Applied").toLowerCase()}`}
+                    >
+                      {job.status}
+                    </span>
+                  </div>
+
+                  <h3>{job.position}</h3>
+                  <h4>{job.company}</h4>
+
+                  <div className="job-details">
+                    <span>📍 {job.location || "Location not specified"}</span>
+                    <span>💼 {job.jobType || "Not specified"}</span>
+                    <span>📅 {formatDate(job.appliedDate)}</span>
+                  </div>
+
+                  {job.jobLink && (
+                    <a
+                      className="job-link"
+                      href={job.jobLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      View Job Posting ↗
+                    </a>
+                  )}
+
+                  <div className="job-card-actions">
+                    <button
+                      className="edit-button"
+                      onClick={() => handleEdit(job)}
+                    >
+                      Edit
+                    </button>
+
+                    <button
+                      className="delete-button"
+                      onClick={() => handleDelete(job._id)}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <footer className="dashboard-footer">
+          HireTrack · Keep moving towards your next opportunity.
+        </footer>
+      </main>
     </div>
   );
 }

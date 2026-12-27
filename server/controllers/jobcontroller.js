@@ -3,12 +3,9 @@ import Job from "../models/Job.js";
 import mongoose from "mongoose";
 
 // 1. Create Job
+
+// 1. Create Job
 export const createJob = async (req, res) => {
-  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-  return res.status(400).json({
-    message: "Invalid job ID",
-  });
-}
   try {
     const {
       company,
@@ -42,9 +39,10 @@ export const createJob = async (req, res) => {
       job,
     });
   } catch (error) {
+    console.error("Create Job Error:", error.message);
+
     res.status(500).json({
       message: "Failed to create job application",
-      error: error.message,
     });
   }
 };
