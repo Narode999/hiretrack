@@ -1,4 +1,3 @@
-
 import User from "../models/user.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
@@ -6,8 +5,6 @@ import crypto from "crypto";
 import nodemailer from "nodemailer";
 
 // Signup Controller
-
-    
 export const signup = async (req, res) => {
   try {
     const { name, email, password } = req.body;
@@ -45,9 +42,7 @@ export const signup = async (req, res) => {
       });
     }
 
-    const existingUser = await User.findOne({
-      email: cleanEmail,
-    });
+    const existingUser = await User.findOne({ email: cleanEmail });
 
     if (existingUser) {
       return res.status(409).json({
@@ -72,6 +67,12 @@ export const signup = async (req, res) => {
       },
     });
   } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({
+        message: "Email already registered",
+      });
+    }
+
     console.error("Signup Error:", error.message);
 
     return res.status(500).json({
@@ -80,9 +81,7 @@ export const signup = async (req, res) => {
   }
 };
 
-
 // Login Controller
-
 export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -101,9 +100,8 @@ export const login = async (req, res) => {
     const cleanEmail = email.trim().toLowerCase();
 
     const user = await User.findOne({
-      email: cleanEmail,
-    });
-
+  email: cleanEmail,
+}).select("+password");
     if (!user) {
       return res.status(401).json({
         message: "Invalid email or password",
@@ -153,24 +151,23 @@ export const login = async (req, res) => {
   }
 };
 
-
 // Forgot Password Controller
 export const forgotPassword = async (req, res) => {
   try {
     const { email } = req.body;
 
-    if (!email) {
+    if (typeof email !== "string" || !email.trim()) {
       return res.status(400).json({
-        message: "Email is required",
+        message: "Valid email is required",
       });
     }
 
-    const user = await User.findOne({
-      email: email.toLowerCase().trim(),
-    });
+    const cleanEmail = email.trim().toLowerCase();
 
     const responseMessage =
       "If an account exists with this email, a reset link will be sent.";
+
+    const user = await User.findOne({ email: cleanEmail });
 
     if (!user) {
       return res.status(200).json({
@@ -191,6 +188,15 @@ export const forgotPassword = async (req, res) => {
     await user.save();
 
     try {
+      if (
+        !process.env.EMAIL_HOST ||
+        !process.env.EMAIL_USER ||
+        !process.env.EMAIL_PASS ||
+        !process.env.CLIENT_URL
+      ) {
+        throw new Error("Email configuration is incomplete");
+      }
+
       const transporter = nodemailer.createTransport({
         host: process.env.EMAIL_HOST,
         port: Number(process.env.EMAIL_PORT),
@@ -219,13 +225,10 @@ export const forgotPassword = async (req, res) => {
     } catch (emailError) {
       user.resetPasswordToken = null;
       user.resetPasswordExpires = null;
+
       await user.save();
 
       console.error("Email Error:", emailError.message);
-
-      return res.status(500).json({
-        message: "Unable to send reset email. Please try again later.",
-      });
     }
 
     return res.status(200).json({
@@ -246,7 +249,19 @@ export const resetPassword = async (req, res) => {
     const { token } = req.params;
     const { password } = req.body;
 
-    if (!password || password.length < 6) {
+    if (
+      typeof token !== "string" ||
+      !/^[a-f0-9]{64}$/i.test(token)
+    ) {
+      return res.status(400).json({
+        message: "Invalid or expired reset link",
+      });
+    }
+
+    if (
+      typeof password !== "string" ||
+      password.length < 6
+    ) {
       return res.status(400).json({
         message: "Password must be at least 6 characters",
       });
@@ -258,9 +273,9 @@ export const resetPassword = async (req, res) => {
       .digest("hex");
 
     const user = await User.findOne({
-      resetPasswordToken: hashedToken,
-      resetPasswordExpires: { $gt: Date.now() },
-    });
+  resetPasswordToken: hashedToken,
+  resetPasswordExpires: { $gt: Date.now() },
+}).select("+resetPasswordToken +resetPasswordExpires");
 
     if (!user) {
       return res.status(400).json({

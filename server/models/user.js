@@ -1,5 +1,3 @@
-
-
 import mongoose from "mongoose";
 
 const userSchema = new mongoose.Schema(
@@ -22,17 +20,20 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
       minlength: 6,
+      select: false,
     },
 
     // Forgot Password fields
     resetPasswordToken: {
       type: String,
       default: null,
+      select: false,
     },
 
     resetPasswordExpires: {
       type: Date,
       default: null,
+      select: false,
     },
   },
   {
