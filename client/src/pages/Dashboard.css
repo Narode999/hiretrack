@@ -719,3 +719,48 @@
     padding: 16px;
   }
 }
+
+.ai-career-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 25px;
+  margin: 25px 0;
+  border-radius: 14px;
+  background: linear-gradient(120deg, #eef2ff, #e0e7ff);
+  cursor: pointer;
+}
+
+.ai-career-card span {
+  color: #4f46e5;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ai-career-card h2 {
+  margin: 10px 0;
+  color: #1e293b;
+}
+
+.ai-career-card p {
+  color: #64748b;
+  margin: 0;
+}
+
+.ai-career-card button {
+  padding: 12px 18px;
+  background: #4f46e5;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+@media (max-width: 650px) {
+  .ai-career-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

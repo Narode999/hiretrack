@@ -27,6 +27,13 @@ function Dashboard() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
 
+  // Quick View state
+  const [selectedJob, setSelectedJob] = useState(null);
+
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const jobsPerPage = 5;
+
   // Fetch jobs
   const fetchJobs = useCallback(async () => {
     try {
@@ -86,6 +93,8 @@ function Dashboard() {
       setEditingJobId(null);
       setFormData(initialFormData);
       setShowForm(false);
+      setCurrentPage(1);
+
       await fetchJobs();
     } catch (error) {
       setMessage(
@@ -112,6 +121,7 @@ function Dashboard() {
         : "",
     });
 
+    setSelectedJob(null);
     setShowForm(true);
     setMessage("");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -136,12 +146,27 @@ function Dashboard() {
     try {
       const response = await API.delete(`/jobs/${jobId}`);
       setMessage(response.data.message);
+
+      if (selectedJob?._id === jobId) {
+        setSelectedJob(null);
+      }
+
       await fetchJobs();
     } catch (error) {
       setMessage(
         error.response?.data?.message || "Failed to delete job"
       );
     }
+  };
+
+  // Open Quick View
+  const handleViewDetails = (job) => {
+    setSelectedJob(job);
+  };
+
+  // Close Quick View
+  const handleCloseDetails = () => {
+    setSelectedJob(null);
   };
 
   // Dashboard statistics
@@ -172,6 +197,36 @@ function Dashboard() {
     });
   }, [jobs, search, statusFilter]);
 
+  // Pagination calculations
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredJobs.length / jobsPerPage)
+  );
+
+  const startIndex = (currentPage - 1) * jobsPerPage;
+
+  const paginatedJobs = filteredJobs.slice(
+    startIndex,
+    startIndex + jobsPerPage
+  );
+
+  // Adjust current page when jobs are deleted or filtered
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  // Pagination handlers
+  const handleNextPage = () => {
+    setCurrentPage((prev) => Math.min(prev + 1, totalPages));
+  };
+
+  const handlePreviousPage = () => {
+    setCurrentPage((prev) => Math.max(prev - 1, 1));
+  };
+
+  // Format date
   const formatDate = (date) => {
     if (!date) return "Not specified";
 
@@ -208,6 +263,7 @@ function Dashboard() {
           </a>
 
           <button
+            type="button"
             className="nav-link sidebar-add"
             onClick={() => {
               setEditingJobId(null);
@@ -217,6 +273,15 @@ function Dashboard() {
             }}
           >
             <span>＋</span> Add Application
+          </button>
+
+          {/* AI Career Assistant */}
+          <button
+            type="button"
+            className="nav-link"
+            onClick={() => navigate("/ai-job-match")}
+          >
+            <span>✦</span> AI Career Assistant
           </button>
         </nav>
 
@@ -260,6 +325,28 @@ function Dashboard() {
           </div>
           <div className="welcome-decoration">✦</div>
         </section>
+
+        {/* AI Career Assistant Card */}
+        <button
+          type="button"
+          className="ai-career-card"
+          onClick={() => navigate("/ai-job-match")}
+        >
+          <div className="ai-career-content">
+            <span>✦ AI POWERED FEATURE</span>
+
+            <h2>Boost Your Job Search with AI</h2>
+
+            <p>
+              Analyze your resume, calculate job match scores
+              and discover missing skills.
+            </p>
+          </div>
+
+          <div className="ai-career-action">
+            Explore AI Job Match →
+          </div>
+        </button>
 
         <section className="stats-grid">
           <div className="stat-card">
@@ -464,14 +551,20 @@ function Dashboard() {
                 type="search"
                 placeholder="Search company, position or location..."
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setCurrentPage(1);
+                }}
               />
             </div>
 
             <select
               className="filter-select"
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setCurrentPage(1);
+              }}
             >
               <option value="All">All Statuses</option>
               <option value="Applied">Applied</option>
@@ -488,11 +581,13 @@ function Dashboard() {
           ) : filteredJobs.length === 0 ? (
             <div className="empty-state">
               <div className="empty-icon">▤</div>
+
               <h3>
                 {jobs.length === 0
                   ? "No applications yet"
                   : "No matching applications"}
               </h3>
+
               <p>
                 {jobs.length === 0
                   ? "Start tracking your job search by adding your first application."
@@ -502,66 +597,109 @@ function Dashboard() {
               {jobs.length === 0 && (
                 <button
                   className="primary-button"
-                  onClick={() => setShowForm(true)}
+                  onClick={() => {
+                    setEditingJobId(null);
+                    setFormData(initialFormData);
+                    setShowForm(true);
+                  }}
                 >
                   + Add Your First Application
                 </button>
               )}
             </div>
           ) : (
-            <div className="jobs-grid">
-              {filteredJobs.map((job) => (
-                <article className="job-card" key={job._id}>
-                  <div className="job-card-top">
-                    <div className="company-avatar">
-                      {(job.company || "?").charAt(0).toUpperCase()}
+            <>
+              <div className="jobs-grid">
+                {paginatedJobs.map((job) => (
+                  <article className="job-card" key={job._id}>
+                    <div className="job-card-top">
+                      <div className="company-avatar">
+                        {(job.company || "?").charAt(0).toUpperCase()}
+                      </div>
+
+                      <span
+                        className={`status-badge ${(job.status || "Applied").toLowerCase()}`}
+                      >
+                        {job.status || "Applied"}
+                      </span>
                     </div>
 
-                    <span
-                      className={`status-badge ${(job.status || "Applied").toLowerCase()}`}
-                    >
-                      {job.status}
-                    </span>
-                  </div>
+                    <h3>{job.position}</h3>
+                    <h4>{job.company}</h4>
 
-                  <h3>{job.position}</h3>
-                  <h4>{job.company}</h4>
+                    <div className="job-details">
+                      <span>
+                        📍 {job.location || "Location not specified"}
+                      </span>
+                      <span>💼 {job.jobType || "Not specified"}</span>
+                      <span>📅 {formatDate(job.appliedDate)}</span>
+                    </div>
 
-                  <div className="job-details">
-                    <span>📍 {job.location || "Location not specified"}</span>
-                    <span>💼 {job.jobType || "Not specified"}</span>
-                    <span>📅 {formatDate(job.appliedDate)}</span>
-                  </div>
+                    {job.jobLink && (
+                      <a
+                        className="job-link"
+                        href={job.jobLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        View Job Posting ↗
+                      </a>
+                    )}
 
-                  {job.jobLink && (
-                    <a
-                      className="job-link"
-                      href={job.jobLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      View Job Posting ↗
-                    </a>
-                  )}
+                    <div className="job-card-actions">
+                      <button
+                        type="button"
+                        className="view-details-button"
+                        onClick={() => handleViewDetails(job)}
+                      >
+                        View Details
+                      </button>
 
-                  <div className="job-card-actions">
-                    <button
-                      className="edit-button"
-                      onClick={() => handleEdit(job)}
-                    >
-                      Edit
-                    </button>
+                      <button
+                        type="button"
+                        className="edit-button"
+                        onClick={() => handleEdit(job)}
+                      >
+                        Edit
+                      </button>
 
-                    <button
-                      className="delete-button"
-                      onClick={() => handleDelete(job._id)}
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </div>
+                      <button
+                        type="button"
+                        className="delete-button"
+                        onClick={() => handleDelete(job._id)}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+
+              {/* Pagination controls */}
+              <div className="pagination">
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={handlePreviousPage}
+                  disabled={currentPage <= 1}
+                >
+                  Previous
+                </button>
+
+                <span>
+                  Page {currentPage} of {totalPages}
+                </span>
+
+                <button
+                  type="button"
+                  className="primary-button"
+                  onClick={handleNextPage}
+                  disabled={currentPage >= totalPages}
+                >
+                  Next
+                </button>
+              </div>
+            </>
           )}
         </section>
 
@@ -569,6 +707,102 @@ function Dashboard() {
           HireTrack · Keep moving towards your next opportunity.
         </footer>
       </main>
+
+      {/* Quick View Modal */}
+      {selectedJob && (
+        <div
+          className="quick-view-overlay"
+          onClick={handleCloseDetails}
+        >
+          <div
+            className="quick-view-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="quick-view-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="quick-view-header">
+              <div>
+                <p className="quick-view-eyebrow">
+                  APPLICATION DETAILS
+                </p>
+                <h2 id="quick-view-title">Job Overview</h2>
+              </div>
+
+              <button
+                type="button"
+                className="quick-view-close"
+                onClick={handleCloseDetails}
+                aria-label="Close details"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="quick-view-company">
+              <div className="company-avatar">
+                {(selectedJob.company || "?").charAt(0).toUpperCase()}
+              </div>
+
+              <div>
+                <h3>{selectedJob.position || "Position not specified"}</h3>
+                <p>{selectedJob.company || "Company not specified"}</p>
+              </div>
+            </div>
+
+            <div className="quick-view-details">
+              <div className="quick-view-detail">
+                <span>Application Status</span>
+                <strong
+                  className={`status-badge ${(selectedJob.status || "Applied").toLowerCase()}`}
+                >
+                  {selectedJob.status || "Applied"}
+                </strong>
+              </div>
+
+              <div className="quick-view-detail">
+                <span>Location</span>
+                <strong>{selectedJob.location || "Not specified"}</strong>
+              </div>
+
+              <div className="quick-view-detail">
+                <span>Job Type</span>
+                <strong>{selectedJob.jobType || "Not specified"}</strong>
+              </div>
+
+              <div className="quick-view-detail">
+                <span>Applied Date</span>
+                <strong>{formatDate(selectedJob.appliedDate)}</strong>
+              </div>
+            </div>
+
+            <div className="quick-view-footer">
+              {selectedJob.jobLink ? (
+                <a
+                  className="primary-button"
+                  href={selectedJob.jobLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Open Job Posting ↗
+                </a>
+              ) : (
+                <span className="no-job-link">
+                  No job posting link added
+                </span>
+              )}
+
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => handleEdit(selectedJob)}
+              >
+                Edit Application
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

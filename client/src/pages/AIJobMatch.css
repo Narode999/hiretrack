@@ -1,0 +1,184 @@
+
+.ai-match-page {
+  min-height: 100vh;
+  padding: 40px 6%;
+  background: #f5f7fb;
+  color: #1e293b;
+  font-family: Arial, sans-serif;
+}
+
+.ai-match-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 30px;
+  gap: 15px;
+}
+
+.ai-match-header h1 {
+  font-size: 30px;
+  margin-bottom: 8px;
+}
+
+.ai-match-header p {
+  color: #64748b;
+}
+
+.ai-back-button {
+  padding: 10px 18px;
+  border: none;
+  border-radius: 8px;
+  background: #e2e8f0;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.ai-match-form,
+.ai-results {
+  background: white;
+  padding: 25px;
+  border-radius: 14px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+  margin-bottom: 25px;
+}
+
+.ai-match-form label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.ai-match-form textarea {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  margin-bottom: 22px;
+  font-size: 14px;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.ai-match-form textarea:focus {
+  outline: none;
+  border-color: #6366f1;
+}
+
+.ai-analyze-button {
+  padding: 13px 22px;
+  background: #4f46e5;
+  color: white;
+  border: none;
+  border-radius: 9px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.ai-analyze-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ai-score {
+  font-size: 38px;
+  font-weight: 700;
+  color: #16a34a;
+}
+
+.ai-result-section {
+  margin-top: 25px;
+}
+
+.ai-result-section h3 {
+  margin-bottom: 12px;
+}
+
+.ai-skill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.ai-skill-list li {
+  padding: 8px 13px;
+  background: #dcfce7;
+  color: #166534;
+  border-radius: 20px;
+  font-size: 13px;
+}
+
+.ai-skill-list.missing li {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.ai-result-section p,
+.ai-result-section .ai-text-item {
+  color: #475569;
+  line-height: 1.6;
+  margin-bottom: 10px;
+}
+
+.ai-error {
+  color: #dc2626;
+  margin-bottom: 15px;
+}
+
+@media (max-width: 600px) {
+  .ai-match-page {
+    padding: 25px 16px;
+  }
+
+  .ai-match-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .ai-match-header h1 {
+    font-size: 24px;
+  }
+
+  .ai-match-form,
+  .ai-results {
+    padding: 18px;
+  }
+}
+
+
+.ai-pdf-upload {
+  padding: 18px;
+  margin-bottom: 20px;
+  border: 1px dashed #a5b4fc;
+  border-radius: 10px;
+  background: #f8faff;
+}
+
+.ai-pdf-upload label {
+  display: block;
+  margin-bottom: 12px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.ai-pdf-upload input {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #dbe2f0;
+  border-radius: 8px;
+  background: white;
+}
+
+.ai-file-message {
+  margin-top: 10px;
+  color: #4f46e5;
+  font-size: 13px;
+}
+
+.ai-character-count {
+  text-align: right;
+  color: #64748b;
+  font-size: 12px;
+  margin-top: 5px;
+}

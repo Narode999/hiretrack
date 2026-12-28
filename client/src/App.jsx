@@ -6,6 +6,7 @@ import Signup from "./pages/Signup";
 import Dashboard from "./pages/Dashboard";
 import ResetPassword from "./pages/ResetPassword";
 import ForgotPassword from "./pages/ForgotPassword";
+import AIJobMatch from "./pages/AIJobMatch";
 
 function ProtectedRoute({ children }) {
   const token = localStorage.getItem("token");
@@ -27,6 +28,15 @@ function App() {
           element={
             <ProtectedRoute>
               <Dashboard />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/ai-job-match"
+          element={
+            <ProtectedRoute>
+              <AIJobMatch />
             </ProtectedRoute>
           }
         />
