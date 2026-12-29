@@ -180,6 +180,59 @@ function Dashboard() {
     };
   }, [jobs]);
 
+  // Career Insights calculations
+  const careerInsights = useMemo(() => {
+    const total = jobs.length;
+
+    const interviewReached = jobs.filter(
+      (job) =>
+        job.status === "Interview" ||
+        job.status === "Offer"
+    ).length;
+
+    const offerRate = total
+      ? Math.round((stats.offers / total) * 100)
+      : 0;
+
+    const interviewRate = total
+      ? Math.round((interviewReached / total) * 100)
+      : 0;
+
+    const rejectionRate = total
+      ? Math.round((stats.rejected / total) * 100)
+      : 0;
+
+    const roleCounts = jobs.reduce((acc, job) => {
+      const role = (job.position || "").trim();
+
+      if (role) {
+        const normalizedRole = role.toLowerCase();
+
+        if (!acc[normalizedRole]) {
+          acc[normalizedRole] = {
+            name: role,
+            count: 0,
+          };
+        }
+
+        acc[normalizedRole].count += 1;
+      }
+
+      return acc;
+    }, {});
+
+    const topRoles = Object.values(roleCounts)
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 3);
+
+    return {
+      interviewRate,
+      offerRate,
+      rejectionRate,
+      topRoles,
+    };
+  }, [jobs, stats]);
+
   // Search and filter
   const filteredJobs = useMemo(() => {
     return jobs.filter((job) => {
@@ -275,7 +328,6 @@ function Dashboard() {
             <span>＋</span> Add Application
           </button>
 
-          {/* AI Career Assistant */}
           <button
             type="button"
             className="nav-link"
@@ -334,9 +386,7 @@ function Dashboard() {
         >
           <div className="ai-career-content">
             <span>✦ AI POWERED FEATURE</span>
-
             <h2>Boost Your Job Search with AI</h2>
-
             <p>
               Analyze your resume, calculate job match scores
               and discover missing skills.
@@ -348,6 +398,7 @@ function Dashboard() {
           </div>
         </button>
 
+        {/* Statistics */}
         <section className="stats-grid">
           <div className="stat-card">
             <div className="stat-top">
@@ -395,6 +446,94 @@ function Dashboard() {
           </div>
         </section>
 
+        {/* Day 11 - Career Insights */}
+        <section className="career-insights-section">
+          <div className="section-heading">
+            <div>
+              <h2>Career Insights</h2>
+              <p>Understand your job application performance.</p>
+            </div>
+          </div>
+
+          <div className="insights-grid">
+            <div className="insight-card">
+              <div className="insight-card-top">
+                <h3>Interview Rate</h3>
+                <span>◷</span>
+              </div>
+
+              <p className="insight-value">
+                {careerInsights.interviewRate}%
+              </p>
+
+              <span className="insight-description">
+                Applications reaching interview stage
+              </span>
+            </div>
+
+            <div className="insight-card">
+              <div className="insight-card-top">
+                <h3>Offer Rate</h3>
+                <span>✓</span>
+              </div>
+
+              <p className="insight-value">
+                {careerInsights.offerRate}%
+              </p>
+
+              <span className="insight-description">
+                Applications resulting in offers
+              </span>
+            </div>
+
+            <div className="insight-card">
+              <div className="insight-card-top">
+                <h3>Rejection Rate</h3>
+                <span>×</span>
+              </div>
+
+              <p className="insight-value">
+                {careerInsights.rejectionRate}%
+              </p>
+
+              <span className="insight-description">
+                Applications marked as rejected
+              </span>
+            </div>
+          </div>
+
+          <div className="top-roles-card">
+            <div className="section-heading">
+              <div>
+                <h3>Most Applied Job Roles</h3>
+                <p>Your top three applied positions.</p>
+              </div>
+            </div>
+
+            {careerInsights.topRoles.length > 0 ? (
+              <div className="top-roles-list">
+                {careerInsights.topRoles.map((role) => (
+                  <div
+                    className="role-item"
+                    key={role.name.toLowerCase()}
+                  >
+                    <span>{role.name}</span>
+
+                    <strong>
+                      {role.count} application
+                      {role.count > 1 ? "s" : ""}
+                    </strong>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="no-insights">
+                No job role data available yet. Add applications to see insights.
+              </p>
+            )}
+          </div>
+        </section>
+
         {message && (
           <div className="message-box" role="status">
             {message}
@@ -402,6 +541,7 @@ function Dashboard() {
           </div>
         )}
 
+        {/* Add / Edit Form */}
         {showForm && (
           <section className="form-panel">
             <div className="section-heading">
@@ -532,6 +672,7 @@ function Dashboard() {
           </section>
         )}
 
+        {/* Applications */}
         <section className="applications-section" id="applications">
           <div className="section-heading applications-heading">
             <div>

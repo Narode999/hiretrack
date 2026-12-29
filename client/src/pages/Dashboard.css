@@ -764,3 +764,168 @@
     align-items: flex-start;
   }
 }
+
+
+/* ==============================
+   DAY 11 - CAREER INSIGHTS
+================================ */
+
+.career-insights-section {
+  margin: 30px 0;
+}
+
+.career-insights-section > .section-heading {
+  margin-bottom: 20px;
+}
+
+.insights-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 22px;
+}
+
+.insight-card {
+  background: #ffffff;
+  border: 1px solid #e8eaf0;
+  border-radius: 16px;
+  padding: 22px;
+  box-shadow: 0 4px 15px rgba(30, 41, 59, 0.04);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.insight-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 22px rgba(30, 41, 59, 0.08);
+}
+
+.insight-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.insight-card-top h3 {
+  margin: 0;
+  color: #475569;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.insight-card-top span {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #f1efff;
+  color: #6c5ce7;
+  font-size: 19px;
+}
+
+.insight-value {
+  margin: 18px 0 8px;
+  color: #171b2d;
+  font-size: 34px;
+  font-weight: 750;
+  letter-spacing: -1px;
+}
+
+.insight-description {
+  display: block;
+  color: #8490a3;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.top-roles-card {
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid #e8eaf0;
+  border-radius: 16px;
+  box-shadow: 0 4px 15px rgba(30, 41, 59, 0.04);
+}
+
+.top-roles-card .section-heading {
+  margin-bottom: 18px;
+}
+
+.top-roles-card .section-heading h3 {
+  margin: 0 0 6px;
+  color: #171b2d;
+  font-size: 17px;
+}
+
+.top-roles-card .section-heading p {
+  margin: 0;
+  color: #8490a3;
+  font-size: 13px;
+}
+
+.top-roles-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.role-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 15px 0;
+  border-bottom: 1px solid #edf0f5;
+  color: #334155;
+  font-size: 14px;
+}
+
+.role-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.role-item strong {
+  color: #6c5ce7;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.no-insights {
+  margin: 0;
+  padding: 15px 0;
+  color: #8490a3;
+  font-size: 13px;
+}
+
+/* Responsive Career Insights */
+
+@media (max-width: 900px) {
+  .insights-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .insights-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .insight-card {
+    padding: 18px;
+  }
+
+  .insight-value {
+    font-size: 30px;
+  }
+
+  .top-roles-card {
+    padding: 18px;
+  }
+
+  .role-item {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+}
+
