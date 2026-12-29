@@ -1,6 +1,42 @@
 
 import mongoose from "mongoose";
 
+const activitySchema = new mongoose.Schema(
+  {
+    action: {
+      type: String,
+      enum: ["created", "status_changed", "updated"],
+      required: true,
+    },
+
+    message: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+
+    fromStatus: {
+      type: String,
+      enum: ["Applied", "Interview", "Rejected", "Offer"],
+      default: null,
+    },
+
+    toStatus: {
+      type: String,
+      enum: ["Applied", "Interview", "Rejected", "Offer"],
+      default: null,
+    },
+
+    changedAt: {
+      type: Date,
+      default: Date.now,
+    },
+  },
+  {
+    timestamps: false,
+  }
+);
+
 const jobSchema = new mongoose.Schema(
   {
     company: {
@@ -42,6 +78,11 @@ const jobSchema = new mongoose.Schema(
     appliedDate: {
       type: Date,
       default: Date.now,
+    },
+
+    activities: {
+      type: [activitySchema],
+      default: [],
     },
 
     user: {

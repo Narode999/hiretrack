@@ -296,6 +296,25 @@ function Dashboard() {
     });
   };
 
+  // Format activity date and time
+  const formatActivityDate = (date) => {
+    if (!date) return "Date unavailable";
+
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      return "Date unavailable";
+    }
+
+    return parsedDate.toLocaleString("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+
   return (
     <div className="hiretrack-layout">
       <aside className="sidebar">
@@ -446,7 +465,7 @@ function Dashboard() {
           </div>
         </section>
 
-        {/* Day 11 - Career Insights */}
+        {/*  Career Insights */}
         <section className="career-insights-section">
           <div className="section-heading">
             <div>
@@ -916,6 +935,80 @@ function Dashboard() {
                 <strong>{formatDate(selectedJob.appliedDate)}</strong>
               </div>
             </div>
+
+            {/* Application Activity Timeline */}
+            <section className="activity-timeline-section">
+              <h3>Application Activity</h3>
+              <p className="activity-subtitle">
+                Track the history of this application.
+              </p>
+
+              {Array.isArray(selectedJob.activities) &&
+              selectedJob.activities.length > 0 ? (
+                <div className="activity-timeline">
+                  {[...selectedJob.activities]
+                    .sort(
+                      (a, b) =>
+                        new Date(b.changedAt || 0) -
+                        new Date(a.changedAt || 0)
+                    )
+                    .map((activity, index) => (
+                      <div
+                        className="activity-item"
+                        key={
+                          activity._id ||
+                          `${activity.action}-${activity.changedAt}-${index}`
+                        }
+                      >
+   <div className={`activity-dot ${
+    activity.action === "created"
+      ? "activity-created"
+      : activity.action === "status_changed"
+      ? "activity-status"
+      : "activity-updated"
+  }`} />
+
+                        <div className="activity-content">
+                          <span className="activity-icon">
+  {activity.action === "created"
+    ? "🟢"
+    : activity.action === "status_changed"
+    ? "🔄"
+    : "✏️"}
+</span>
+                          <h4>
+                            {activity.action === "created"
+                              ? "Application Created"
+                              : activity.action === "status_changed"
+                              ? "Status Changed"
+                              : "Details Updated"}
+                          </h4>
+
+                          <p>
+                            {activity.message ||
+                              "Application activity recorded"}
+                          </p>
+
+                          {activity.action === "status_changed" && (
+                            <span className="activity-status-change">
+                              {activity.fromStatus || "Unknown"} →{" "}
+                              {activity.toStatus || "Unknown"}
+                            </span>
+                          )}
+
+                          <small>
+                            {formatActivityDate(activity.changedAt)}
+                          </small>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              ) : (
+                <p className="no-activity">
+                  No activity history available.
+                </p>
+              )}
+            </section>
 
             <div className="quick-view-footer">
               {selectedJob.jobLink ? (

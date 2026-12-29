@@ -5,6 +5,7 @@ import mongoose from "mongoose";
 // 1. Create Job
 
 // 1. Create Job
+
 export const createJob = async (req, res) => {
   try {
     const {
@@ -32,6 +33,14 @@ export const createJob = async (req, res) => {
       jobLink,
       appliedDate,
       user: req.user.userId,
+
+      activities: [
+        {
+          action: "created",
+          message: "Job application created",
+          toStatus: status || "Applied",
+        },
+      ],
     });
 
     res.status(201).json({
@@ -39,13 +48,14 @@ export const createJob = async (req, res) => {
       job,
     });
   } catch (error) {
-    console.error("Create Job Error:", error.message);
+    console.error("Create Job Error:", error);
 
     res.status(500).json({
       message: "Failed to create job application",
     });
   }
 };
+
 
 // 2. Get All Jobs
 export const getJobs = async (req, res) => {
@@ -93,11 +103,23 @@ export const getJobById = async (req, res) => {
 
 export const updateJob = async (req, res) => {
   if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-  return res.status(400).json({
-    message: "Invalid job ID",
-  });
-}
+    return res.status(400).json({
+      message: "Invalid job ID",
+    });
+  }
+
   try {
+    const job = await Job.findOne({
+      _id: req.params.id,
+      user: req.user.userId,
+    });
+
+    if (!job) {
+      return res.status(404).json({
+        message: "Job application not found",
+      });
+    }
+
     const allowedFields = [
       "company",
       "position",
@@ -121,31 +143,35 @@ export const updateJob = async (req, res) => {
         message: "No valid fields provided for update",
       });
     }
+    console.log("OLD STATUS:", job.status);
+console.log("NEW STATUS:", req.body.status);
 
-    const job = await Job.findOneAndUpdate(
-      {
-        _id: req.params.id,
-        user: req.user.userId,
-      },
-      updates,
-      {
-        new: true,
-        runValidators: true,
-      }
-    );
+    const oldStatus = job.status;
 
-    if (!job) {
-      return res.status(404).json({
-        message: "Job application not found",
+    Object.assign(job, updates);
+
+    if (updates.status && updates.status !== oldStatus) {
+      job.activities.push({
+        action: "status_changed",
+        message: `Status changed from ${oldStatus} to ${updates.status}`,
+        fromStatus: oldStatus,
+        toStatus: updates.status,
+      });
+    } else {
+      job.activities.push({
+        action: "updated",
+        message: "Job application details updated",
       });
     }
+
+    await job.save();
 
     res.status(200).json({
       message: "Job application updated successfully",
       job,
     });
   } catch (error) {
-    console.error("Update Job Error:", error.message);
+    console.error("Update Job Error:", error);
 
     res.status(500).json({
       message: "Failed to update job application",
