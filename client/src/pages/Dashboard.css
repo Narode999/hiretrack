@@ -1062,3 +1062,145 @@
   margin-bottom: 6px;
   font-size: 15px;
 }
+
+
+/* ==============================
+   DAY 13 - FOLLOW-UP REMINDERS
+================================ */
+
+.followup-section {
+  margin-bottom: 30px;
+}
+
+.followup-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.followup-card {
+  padding: 22px;
+  border: 1px solid #eceef5;
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.followup-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.followup-card-header h3 {
+  margin: 0;
+  color: #34384d;
+  font-size: 15px;
+}
+
+.followup-card-header span {
+  font-size: 20px;
+}
+
+.followup-card h2 {
+  margin: 18px 0 5px;
+  font-size: 32px;
+  font-weight: 800;
+}
+
+.followup-card p {
+  margin: 0;
+  color: #9296a9;
+  font-size: 12px;
+}
+
+.overdue-card {
+  border-left: 4px solid #ef4444;
+}
+
+.overdue-card h2 {
+  color: #dc2626;
+}
+
+.upcoming-card {
+  border-left: 4px solid #6366f1;
+}
+
+.upcoming-card h2 {
+  color: #4f46e5;
+}
+
+.followup-list {
+  margin-top: 22px;
+  padding: 20px;
+  border: 1px solid #eceef5;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.followup-list h3 {
+  margin: 0 0 15px;
+  color: #34384d;
+  font-size: 15px;
+}
+
+.followup-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 13px 0;
+  border-bottom: 1px solid #f0f1f5;
+}
+
+.followup-item:last-child {
+  border-bottom: none;
+}
+
+.followup-item strong {
+  color: #34384d;
+  font-size: 13px;
+}
+
+.followup-item p {
+  margin: 4px 0 0;
+  color: #9296a9;
+  font-size: 12px;
+}
+
+.followup-item > span {
+  color: #6366f1;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.no-followups {
+  margin-top: 18px;
+  padding: 20px;
+  border: 1px dashed #dedfeb;
+  border-radius: 10px;
+  color: #9296a9;
+  font-size: 13px;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .followup-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .followup-card {
+    padding: 17px;
+  }
+
+  .followup-list {
+    padding: 15px;
+  }
+
+  .followup-item {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+}

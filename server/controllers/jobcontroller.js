@@ -3,9 +3,6 @@ import Job from "../models/Job.js";
 import mongoose from "mongoose";
 
 // 1. Create Job
-
-// 1. Create Job
-
 export const createJob = async (req, res) => {
   try {
     const {
@@ -16,6 +13,7 @@ export const createJob = async (req, res) => {
       status,
       jobLink,
       appliedDate,
+      followUpDate,
     } = req.body;
 
     if (!company || !position) {
@@ -32,6 +30,7 @@ export const createJob = async (req, res) => {
       status,
       jobLink,
       appliedDate,
+      followUpDate: followUpDate || null,
       user: req.user.userId,
 
       activities: [
@@ -55,7 +54,6 @@ export const createJob = async (req, res) => {
     });
   }
 };
-
 
 // 2. Get All Jobs
 export const getJobs = async (req, res) => {
@@ -100,7 +98,6 @@ export const getJobById = async (req, res) => {
 };
 
 // 4. Update Job
-
 export const updateJob = async (req, res) => {
   if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
     return res.status(400).json({
@@ -128,6 +125,7 @@ export const updateJob = async (req, res) => {
       "status",
       "jobLink",
       "appliedDate",
+      "followUpDate",
     ];
 
     const updates = {};
@@ -143,14 +141,15 @@ export const updateJob = async (req, res) => {
         message: "No valid fields provided for update",
       });
     }
-    console.log("OLD STATUS:", job.status);
-console.log("NEW STATUS:", req.body.status);
 
     const oldStatus = job.status;
 
     Object.assign(job, updates);
 
-    if (updates.status && updates.status !== oldStatus) {
+    if (
+      Object.hasOwn(updates, "status") &&
+      updates.status !== oldStatus
+    ) {
       job.activities.push({
         action: "status_changed",
         message: `Status changed from ${oldStatus} to ${updates.status}`,
@@ -181,11 +180,12 @@ console.log("NEW STATUS:", req.body.status);
 
 // 5. Delete Job
 export const deleteJob = async (req, res) => {
- if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-  return res.status(400).json({
-    message: "Invalid job ID",
-  });
-}
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+    return res.status(400).json({
+      message: "Invalid job ID",
+    });
+  }
+
   try {
     const job = await Job.findOneAndDelete({
       _id: req.params.id,

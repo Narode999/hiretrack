@@ -15,6 +15,7 @@ function Dashboard() {
     status: "Applied",
     jobLink: "",
     appliedDate: "",
+    followUpDate: "",
   };
 
   const [formData, setFormData] = useState(initialFormData);
@@ -26,12 +27,9 @@ function Dashboard() {
   const [showForm, setShowForm] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
-
-  // Quick View state
   const [selectedJob, setSelectedJob] = useState(null);
-
-  // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
+
   const jobsPerPage = 5;
 
   // Fetch jobs
@@ -40,9 +38,7 @@ function Dashboard() {
       const response = await API.get("/jobs");
       setJobs(response.data.jobs || []);
     } catch (error) {
-      setMessage(
-        error.response?.data?.message || "Failed to fetch jobs"
-      );
+      setMessage(error.response?.data?.message || "Failed to fetch jobs");
     } finally {
       setLoading(false);
     }
@@ -79,11 +75,12 @@ function Dashboard() {
         delete jobData.appliedDate;
       }
 
+      if (!jobData.followUpDate) {
+        jobData.followUpDate = null;
+      }
+
       if (editingJobId) {
-        const response = await API.put(
-          `/jobs/${editingJobId}`,
-          jobData
-        );
+        const response = await API.put(`/jobs/${editingJobId}`, jobData);
         setMessage(response.data.message);
       } else {
         const response = await API.post("/jobs", jobData);
@@ -97,9 +94,7 @@ function Dashboard() {
 
       await fetchJobs();
     } catch (error) {
-      setMessage(
-        error.response?.data?.message || "Failed to save job"
-      );
+      setMessage(error.response?.data?.message || "Failed to save job");
     } finally {
       setSaving(false);
     }
@@ -118,6 +113,9 @@ function Dashboard() {
       jobLink: job.jobLink || "",
       appliedDate: job.appliedDate
         ? new Date(job.appliedDate).toISOString().split("T")[0]
+        : "",
+      followUpDate: job.followUpDate
+        ? new Date(job.followUpDate).toISOString().split("T")[0]
         : "",
     });
 
@@ -153,131 +151,13 @@ function Dashboard() {
 
       await fetchJobs();
     } catch (error) {
-      setMessage(
-        error.response?.data?.message || "Failed to delete job"
-      );
+      setMessage(error.response?.data?.message || "Failed to delete job");
     }
   };
 
-  // Open Quick View
-  const handleViewDetails = (job) => {
-    setSelectedJob(job);
-  };
-
-  // Close Quick View
-  const handleCloseDetails = () => {
-    setSelectedJob(null);
-  };
-
-  // Dashboard statistics
-  const stats = useMemo(() => {
-    return {
-      total: jobs.length,
-      applied: jobs.filter((job) => job.status === "Applied").length,
-      interview: jobs.filter((job) => job.status === "Interview").length,
-      offers: jobs.filter((job) => job.status === "Offer").length,
-      rejected: jobs.filter((job) => job.status === "Rejected").length,
-    };
-  }, [jobs]);
-
-  // Career Insights calculations
-  const careerInsights = useMemo(() => {
-    const total = jobs.length;
-
-    const interviewReached = jobs.filter(
-      (job) =>
-        job.status === "Interview" ||
-        job.status === "Offer"
-    ).length;
-
-    const offerRate = total
-      ? Math.round((stats.offers / total) * 100)
-      : 0;
-
-    const interviewRate = total
-      ? Math.round((interviewReached / total) * 100)
-      : 0;
-
-    const rejectionRate = total
-      ? Math.round((stats.rejected / total) * 100)
-      : 0;
-
-    const roleCounts = jobs.reduce((acc, job) => {
-      const role = (job.position || "").trim();
-
-      if (role) {
-        const normalizedRole = role.toLowerCase();
-
-        if (!acc[normalizedRole]) {
-          acc[normalizedRole] = {
-            name: role,
-            count: 0,
-          };
-        }
-
-        acc[normalizedRole].count += 1;
-      }
-
-      return acc;
-    }, {});
-
-    const topRoles = Object.values(roleCounts)
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 3);
-
-    return {
-      interviewRate,
-      offerRate,
-      rejectionRate,
-      topRoles,
-    };
-  }, [jobs, stats]);
-
-  // Search and filter
-  const filteredJobs = useMemo(() => {
-    return jobs.filter((job) => {
-      const searchText = search.toLowerCase();
-
-      const matchesSearch =
-        (job.company || "").toLowerCase().includes(searchText) ||
-        (job.position || "").toLowerCase().includes(searchText) ||
-        (job.location || "").toLowerCase().includes(searchText);
-
-      const matchesStatus =
-        statusFilter === "All" || job.status === statusFilter;
-
-      return matchesSearch && matchesStatus;
-    });
-  }, [jobs, search, statusFilter]);
-
-  // Pagination calculations
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredJobs.length / jobsPerPage)
-  );
-
-  const startIndex = (currentPage - 1) * jobsPerPage;
-
-  const paginatedJobs = filteredJobs.slice(
-    startIndex,
-    startIndex + jobsPerPage
-  );
-
-  // Adjust current page when jobs are deleted or filtered
-  useEffect(() => {
-    if (currentPage > totalPages) {
-      setCurrentPage(totalPages);
-    }
-  }, [currentPage, totalPages]);
-
-  // Pagination handlers
-  const handleNextPage = () => {
-    setCurrentPage((prev) => Math.min(prev + 1, totalPages));
-  };
-
-  const handlePreviousPage = () => {
-    setCurrentPage((prev) => Math.max(prev - 1, 1));
-  };
+  // Quick View
+  const handleViewDetails = (job) => setSelectedJob(job);
+  const handleCloseDetails = () => setSelectedJob(null);
 
   // Format date
   const formatDate = (date) => {
@@ -313,6 +193,144 @@ function Dashboard() {
       hour: "2-digit",
       minute: "2-digit",
     });
+  };
+
+  // Dashboard statistics
+  const stats = useMemo(() => ({
+    total: jobs.length,
+    applied: jobs.filter((job) => job.status === "Applied").length,
+    interview: jobs.filter((job) => job.status === "Interview").length,
+    offers: jobs.filter((job) => job.status === "Offer").length,
+    rejected: jobs.filter((job) => job.status === "Rejected").length,
+  }), [jobs]);
+
+  // Career Insights
+  const careerInsights = useMemo(() => {
+    const total = jobs.length;
+
+    const interviewReached = jobs.filter(
+      (job) => job.status === "Interview" || job.status === "Offer"
+    ).length;
+
+    const offerRate = total
+      ? Math.round((stats.offers / total) * 100)
+      : 0;
+
+    const interviewRate = total
+      ? Math.round((interviewReached / total) * 100)
+      : 0;
+
+    const rejectionRate = total
+      ? Math.round((stats.rejected / total) * 100)
+      : 0;
+
+    const roleCounts = jobs.reduce((acc, job) => {
+      const role = (job.position || "").trim();
+
+      if (role) {
+        const normalizedRole = role.toLowerCase();
+
+        if (!acc[normalizedRole]) {
+          acc[normalizedRole] = { name: role, count: 0 };
+        }
+
+        acc[normalizedRole].count += 1;
+      }
+
+      return acc;
+    }, {});
+
+    const topRoles = Object.values(roleCounts)
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 3);
+
+    return { interviewRate, offerRate, rejectionRate, topRoles };
+  }, [jobs, stats]);
+
+  // Follow-up Reminder Calculations
+  const followUpReminders = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const reminders = jobs.filter(
+      (job) =>
+        job.followUpDate &&
+        job.status !== "Rejected" &&
+        job.status !== "Offer"
+    );
+
+    // Convert stored date into a local calendar date
+    const getLocalDate = (value) => {
+      const date = new Date(value);
+
+      if (Number.isNaN(date.getTime())) {
+        return null;
+      }
+
+      return new Date(
+        date.getUTCFullYear(),
+        date.getUTCMonth(),
+        date.getUTCDate()
+      );
+    };
+
+    const overdue = reminders.filter((job) => {
+      const followUpDay = getLocalDate(job.followUpDate);
+
+      return followUpDay && followUpDay < today;
+    });
+
+    const upcoming = reminders.filter((job) => {
+      const followUpDay = getLocalDate(job.followUpDate);
+
+      return followUpDay && followUpDay >= today;
+    });
+
+    return { overdue, upcoming };
+  }, [jobs]);
+
+  // Search and filter
+  const filteredJobs = useMemo(() => {
+    return jobs.filter((job) => {
+      const searchText = search.toLowerCase();
+
+      const matchesSearch =
+        (job.company || "").toLowerCase().includes(searchText) ||
+        (job.position || "").toLowerCase().includes(searchText) ||
+        (job.location || "").toLowerCase().includes(searchText);
+
+      const matchesStatus =
+        statusFilter === "All" || job.status === statusFilter;
+
+      return matchesSearch && matchesStatus;
+    });
+  }, [jobs, search, statusFilter]);
+
+  // Pagination
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredJobs.length / jobsPerPage)
+  );
+
+  const startIndex = (currentPage - 1) * jobsPerPage;
+
+  const paginatedJobs = filteredJobs.slice(
+    startIndex,
+    startIndex + jobsPerPage
+  );
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  const handleNextPage = () => {
+    setCurrentPage((prev) => Math.min(prev + 1, totalPages));
+  };
+
+  const handlePreviousPage = () => {
+    setCurrentPage((prev) => Math.max(prev - 1, 1));
   };
 
   return (
@@ -397,7 +415,7 @@ function Dashboard() {
           <div className="welcome-decoration">✦</div>
         </section>
 
-        {/* AI Career Assistant Card */}
+        {/* AI Career Assistant */}
         <button
           type="button"
           className="ai-career-card"
@@ -465,7 +483,74 @@ function Dashboard() {
           </div>
         </section>
 
-        {/*  Career Insights */}
+        {/* Follow-up Reminders */}
+        <section className="followup-section">
+          <div className="section-heading">
+            <div>
+              <h2>Follow-up Reminders</h2>
+              <p>Stay on top of your job application follow-ups.</p>
+            </div>
+          </div>
+
+          <div className="followup-grid">
+            <div className="followup-card overdue-card">
+              <div className="followup-card-header">
+                <h3>Overdue</h3>
+                <span>⚠️</span>
+              </div>
+              <h2>{followUpReminders.overdue.length}</h2>
+              <p>Follow-ups need your attention</p>
+            </div>
+
+            <div className="followup-card upcoming-card">
+              <div className="followup-card-header">
+                <h3>Upcoming</h3>
+                <span>🔔</span>
+              </div>
+              <h2>{followUpReminders.upcoming.length}</h2>
+              <p>Scheduled follow-ups</p>
+            </div>
+          </div>
+
+          {followUpReminders.overdue.length > 0 && (
+            <div className="followup-list">
+              <h3>Overdue Applications</h3>
+              {followUpReminders.overdue.map((job) => (
+                <div className="followup-item" key={job._id}>
+                  <div>
+                    <strong>{job.company}</strong>
+                    <p>{job.position}</p>
+                  </div>
+                  <span>{formatDate(job.followUpDate)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {followUpReminders.upcoming.length > 0 && (
+            <div className="followup-list">
+              <h3>Upcoming Applications</h3>
+              {followUpReminders.upcoming.map((job) => (
+                <div className="followup-item" key={job._id}>
+                  <div>
+                    <strong>{job.company}</strong>
+                    <p>{job.position}</p>
+                  </div>
+                  <span>{formatDate(job.followUpDate)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {followUpReminders.overdue.length === 0 &&
+            followUpReminders.upcoming.length === 0 && (
+              <p className="no-followups">
+                No follow-up reminders yet. Add a follow-up date to an application.
+              </p>
+            )}
+        </section>
+
+        {/* Career Insights */}
         <section className="career-insights-section">
           <div className="section-heading">
             <div>
@@ -480,11 +565,7 @@ function Dashboard() {
                 <h3>Interview Rate</h3>
                 <span>◷</span>
               </div>
-
-              <p className="insight-value">
-                {careerInsights.interviewRate}%
-              </p>
-
+              <p className="insight-value">{careerInsights.interviewRate}%</p>
               <span className="insight-description">
                 Applications reaching interview stage
               </span>
@@ -495,11 +576,7 @@ function Dashboard() {
                 <h3>Offer Rate</h3>
                 <span>✓</span>
               </div>
-
-              <p className="insight-value">
-                {careerInsights.offerRate}%
-              </p>
-
+              <p className="insight-value">{careerInsights.offerRate}%</p>
               <span className="insight-description">
                 Applications resulting in offers
               </span>
@@ -510,11 +587,7 @@ function Dashboard() {
                 <h3>Rejection Rate</h3>
                 <span>×</span>
               </div>
-
-              <p className="insight-value">
-                {careerInsights.rejectionRate}%
-              </p>
-
+              <p className="insight-value">{careerInsights.rejectionRate}%</p>
               <span className="insight-description">
                 Applications marked as rejected
               </span>
@@ -532,15 +605,10 @@ function Dashboard() {
             {careerInsights.topRoles.length > 0 ? (
               <div className="top-roles-list">
                 {careerInsights.topRoles.map((role) => (
-                  <div
-                    className="role-item"
-                    key={role.name.toLowerCase()}
-                  >
+                  <div className="role-item" key={role.name.toLowerCase()}>
                     <span>{role.name}</span>
-
                     <strong>
-                      {role.count} application
-                      {role.count > 1 ? "s" : ""}
+                      {role.count} application{role.count > 1 ? "s" : ""}
                     </strong>
                   </div>
                 ))}
@@ -566,9 +634,7 @@ function Dashboard() {
             <div className="section-heading">
               <div>
                 <h2>
-                  {editingJobId
-                    ? "Edit Application"
-                    : "Add New Application"}
+                  {editingJobId ? "Edit Application" : "Add New Application"}
                 </h2>
                 <p>Enter the details of your job application.</p>
               </div>
@@ -654,6 +720,17 @@ function Dashboard() {
                   />
                 </div>
 
+                <div className="form-group">
+                  <label>Follow-up Date</label>
+                  <input
+                    name="followUpDate"
+                    type="date"
+                    value={formData.followUpDate}
+                    onChange={handleChange}
+                    min={formData.appliedDate || undefined}
+                  />
+                </div>
+
                 <div className="form-group full-width">
                   <label>Job Link</label>
                   <input
@@ -698,7 +775,6 @@ function Dashboard() {
               <h2>My Applications</h2>
               <p>Manage and track all your job applications.</p>
             </div>
-
             <span className="application-count">
               {filteredJobs.length} Applications
             </span>
@@ -741,13 +817,11 @@ function Dashboard() {
           ) : filteredJobs.length === 0 ? (
             <div className="empty-state">
               <div className="empty-icon">▤</div>
-
               <h3>
                 {jobs.length === 0
                   ? "No applications yet"
                   : "No matching applications"}
               </h3>
-
               <p>
                 {jobs.length === 0
                   ? "Start tracking your job search by adding your first application."
@@ -776,7 +850,6 @@ function Dashboard() {
                       <div className="company-avatar">
                         {(job.company || "?").charAt(0).toUpperCase()}
                       </div>
-
                       <span
                         className={`status-badge ${(job.status || "Applied").toLowerCase()}`}
                       >
@@ -788,9 +861,7 @@ function Dashboard() {
                     <h4>{job.company}</h4>
 
                     <div className="job-details">
-                      <span>
-                        📍 {job.location || "Location not specified"}
-                      </span>
+                      <span>📍 {job.location || "Location not specified"}</span>
                       <span>💼 {job.jobType || "Not specified"}</span>
                       <span>📅 {formatDate(job.appliedDate)}</span>
                     </div>
@@ -814,7 +885,6 @@ function Dashboard() {
                       >
                         View Details
                       </button>
-
                       <button
                         type="button"
                         className="edit-button"
@@ -822,7 +892,6 @@ function Dashboard() {
                       >
                         Edit
                       </button>
-
                       <button
                         type="button"
                         className="delete-button"
@@ -835,7 +904,6 @@ function Dashboard() {
                 ))}
               </div>
 
-              {/* Pagination controls */}
               <div className="pagination">
                 <button
                   type="button"
@@ -883,9 +951,7 @@ function Dashboard() {
           >
             <div className="quick-view-header">
               <div>
-                <p className="quick-view-eyebrow">
-                  APPLICATION DETAILS
-                </p>
+                <p className="quick-view-eyebrow">APPLICATION DETAILS</p>
                 <h2 id="quick-view-title">Job Overview</h2>
               </div>
 
@@ -903,7 +969,6 @@ function Dashboard() {
               <div className="company-avatar">
                 {(selectedJob.company || "?").charAt(0).toUpperCase()}
               </div>
-
               <div>
                 <h3>{selectedJob.position || "Position not specified"}</h3>
                 <p>{selectedJob.company || "Company not specified"}</p>
@@ -934,6 +999,11 @@ function Dashboard() {
                 <span>Applied Date</span>
                 <strong>{formatDate(selectedJob.appliedDate)}</strong>
               </div>
+
+              <div className="quick-view-detail">
+                <span>Follow-up Date</span>
+                <strong>{formatDate(selectedJob.followUpDate)}</strong>
+              </div>
             </div>
 
             {/* Application Activity Timeline */}
@@ -960,22 +1030,25 @@ function Dashboard() {
                           `${activity.action}-${activity.changedAt}-${index}`
                         }
                       >
-   <div className={`activity-dot ${
-    activity.action === "created"
-      ? "activity-created"
-      : activity.action === "status_changed"
-      ? "activity-status"
-      : "activity-updated"
-  }`} />
+                        <div
+                          className={`activity-dot ${
+                            activity.action === "created"
+                              ? "activity-created"
+                              : activity.action === "status_changed"
+                              ? "activity-status"
+                              : "activity-updated"
+                          }`}
+                        />
 
                         <div className="activity-content">
                           <span className="activity-icon">
-  {activity.action === "created"
-    ? "🟢"
-    : activity.action === "status_changed"
-    ? "🔄"
-    : "✏️"}
-</span>
+                            {activity.action === "created"
+                              ? "🟢"
+                              : activity.action === "status_changed"
+                              ? "🔄"
+                              : "✏️"}
+                          </span>
+
                           <h4>
                             {activity.action === "created"
                               ? "Application Created"

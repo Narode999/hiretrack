@@ -79,6 +79,11 @@ const jobSchema = new mongoose.Schema(
       type: Date,
       default: Date.now,
     },
+    
+    followUpDate: {
+  type: Date,
+  default: null,
+},
 
     activities: {
       type: [activitySchema],
