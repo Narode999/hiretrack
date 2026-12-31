@@ -75,12 +75,18 @@ const jobSchema = new mongoose.Schema(
       default: "",
     },
 
+
     appliedDate: {
       type: Date,
       default: Date.now,
     },
     
     followUpDate: {
+  type: Date,
+  default: null,
+},
+
+followUpEmailSentAt: {
   type: Date,
   default: null,
 },

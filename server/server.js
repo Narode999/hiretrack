@@ -1,18 +1,19 @@
 
+import "dotenv/config";
+
 import dns from "dns";
 
 dns.setServers(["1.1.1.1", "8.8.8.8"]);
 
 import express from "express";
 import cors from "cors";
-import dotenv from "dotenv";
 import connectDB from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import jobRoutes from "./routes/jobRoutes.js";
 import aiRoutes from "./routes/aiRoutes.js";
-
-dotenv.config();
+import { startEmailReminderScheduler } from "./services/emailReminderService.js";
+import { verifyEmailConnection } from "./services/emailService.js";
 
 const app = express();
 
@@ -35,6 +36,10 @@ const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
   await connectDB();
+
+  await verifyEmailConnection();
+
+  startEmailReminderScheduler();
 
   app.listen(PORT, () => {
     console.log(`HireTrack server running on port ${PORT}`);
