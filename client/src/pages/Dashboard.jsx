@@ -29,6 +29,7 @@ function Dashboard() {
   const [statusFilter, setStatusFilter] = useState("All");
   const [selectedJob, setSelectedJob] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const [dismissedReminderKey, setDismissedReminderKey] = useState("");
 
   const jobsPerPage = 5;
 
@@ -38,7 +39,9 @@ function Dashboard() {
       const response = await API.get("/jobs");
       setJobs(response.data.jobs || []);
     } catch (error) {
-      setMessage(error.response?.data?.message || "Failed to fetch jobs");
+      setMessage(
+        error.response?.data?.message || "Failed to fetch jobs"
+      );
     } finally {
       setLoading(false);
     }
@@ -80,7 +83,10 @@ function Dashboard() {
       }
 
       if (editingJobId) {
-        const response = await API.put(`/jobs/${editingJobId}`, jobData);
+        const response = await API.put(
+          `/jobs/${editingJobId}`,
+          jobData
+        );
         setMessage(response.data.message);
       } else {
         const response = await API.post("/jobs", jobData);
@@ -94,7 +100,9 @@ function Dashboard() {
 
       await fetchJobs();
     } catch (error) {
-      setMessage(error.response?.data?.message || "Failed to save job");
+      setMessage(
+        error.response?.data?.message || "Failed to save job"
+      );
     } finally {
       setSaving(false);
     }
@@ -151,7 +159,9 @@ function Dashboard() {
 
       await fetchJobs();
     } catch (error) {
-      setMessage(error.response?.data?.message || "Failed to delete job");
+      setMessage(
+        error.response?.data?.message || "Failed to delete job"
+      );
     }
   };
 
@@ -198,10 +208,18 @@ function Dashboard() {
   // Dashboard statistics
   const stats = useMemo(() => ({
     total: jobs.length,
-    applied: jobs.filter((job) => job.status === "Applied").length,
-    interview: jobs.filter((job) => job.status === "Interview").length,
-    offers: jobs.filter((job) => job.status === "Offer").length,
-    rejected: jobs.filter((job) => job.status === "Rejected").length,
+    applied: jobs.filter(
+      (job) => job.status === "Applied"
+    ).length,
+    interview: jobs.filter(
+      (job) => job.status === "Interview"
+    ).length,
+    offers: jobs.filter(
+      (job) => job.status === "Offer"
+    ).length,
+    rejected: jobs.filter(
+      (job) => job.status === "Rejected"
+    ).length,
   }), [jobs]);
 
   // Career Insights
@@ -209,7 +227,9 @@ function Dashboard() {
     const total = jobs.length;
 
     const interviewReached = jobs.filter(
-      (job) => job.status === "Interview" || job.status === "Offer"
+      (job) =>
+        job.status === "Interview" ||
+        job.status === "Offer"
     ).length;
 
     const offerRate = total
@@ -231,7 +251,10 @@ function Dashboard() {
         const normalizedRole = role.toLowerCase();
 
         if (!acc[normalizedRole]) {
-          acc[normalizedRole] = { name: role, count: 0 };
+          acc[normalizedRole] = {
+            name: role,
+            count: 0,
+          };
         }
 
         acc[normalizedRole].count += 1;
@@ -244,7 +267,12 @@ function Dashboard() {
       .sort((a, b) => b.count - a.count)
       .slice(0, 3);
 
-    return { interviewRate, offerRate, rejectionRate, topRoles };
+    return {
+      interviewRate,
+      offerRate,
+      rejectionRate,
+      topRoles,
+    };
   }, [jobs, stats]);
 
   // Follow-up Reminder Calculations
@@ -259,7 +287,6 @@ function Dashboard() {
         job.status !== "Offer"
     );
 
-    // Convert stored date into a local calendar date
     const getLocalDate = (value) => {
       const date = new Date(value);
 
@@ -276,18 +303,42 @@ function Dashboard() {
 
     const overdue = reminders.filter((job) => {
       const followUpDay = getLocalDate(job.followUpDate);
-
       return followUpDay && followUpDay < today;
+    });
+
+    const dueToday = reminders.filter((job) => {
+      const followUpDay = getLocalDate(job.followUpDate);
+
+      return (
+        followUpDay &&
+        followUpDay.getTime() === today.getTime()
+      );
     });
 
     const upcoming = reminders.filter((job) => {
       const followUpDay = getLocalDate(job.followUpDate);
-
-      return followUpDay && followUpDay >= today;
+      return followUpDay && followUpDay > today;
     });
 
-    return { overdue, upcoming };
+    return { overdue, dueToday, upcoming };
   }, [jobs]);
+
+  // Smart Reminder Alert
+  const activeReminderCount =
+    followUpReminders.overdue.length +
+    followUpReminders.dueToday.length;
+
+    const reminderKey = [
+  ...followUpReminders.overdue,
+  ...followUpReminders.dueToday,
+]
+  .map((job) => `${job._id}-${job.followUpDate}`)
+  .sort()
+  .join("-");
+
+  const showReminderAlert =
+    activeReminderCount > 0 &&
+    dismissedReminderKey !== reminderKey;
 
   // Search and filter
   const filteredJobs = useMemo(() => {
@@ -326,7 +377,9 @@ function Dashboard() {
   }, [currentPage, totalPages]);
 
   const handleNextPage = () => {
-    setCurrentPage((prev) => Math.min(prev + 1, totalPages));
+    setCurrentPage((prev) =>
+      Math.min(prev + 1, totalPages)
+    );
   };
 
   const handlePreviousPage = () => {
@@ -378,10 +431,15 @@ function Dashboard() {
           <div className="sidebar-tip">
             <span>💡</span>
             <h4>Stay organized</h4>
-            <p>Keep track of every opportunity in one place.</p>
+            <p>
+              Keep track of every opportunity in one place.
+            </p>
           </div>
 
-          <button className="logout-button" onClick={handleLogout}>
+          <button
+            className="logout-button"
+            onClick={handleLogout}
+          >
             <span>↪</span> Logout
           </button>
         </div>
@@ -410,7 +468,9 @@ function Dashboard() {
         <section className="welcome-section">
           <div>
             <h2>Welcome back! 👋</h2>
-            <p>Here's an overview of your job search journey.</p>
+            <p>
+              Here's an overview of your job search journey.
+            </p>
           </div>
           <div className="welcome-decoration">✦</div>
         </section>
@@ -483,12 +543,35 @@ function Dashboard() {
           </div>
         </section>
 
+        {/* Smart Reminder Alert */}
+        {showReminderAlert && (
+          <div className="smart-reminder-alert" role="alert">
+            <div>
+              <strong>⚠️ Follow-up Reminder</strong>
+              <p>
+                You have {followUpReminders.overdue.length} overdue
+                and {followUpReminders.dueToday.length} follow-up(s) due today.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setDismissedReminderKey(reminderKey)}
+              aria-label="Dismiss reminder"
+            >
+              ×
+            </button>
+          </div>
+        )}
+
         {/* Follow-up Reminders */}
         <section className="followup-section">
           <div className="section-heading">
             <div>
               <h2>Follow-up Reminders</h2>
-              <p>Stay on top of your job application follow-ups.</p>
+              <p>
+                Stay on top of your job application follow-ups.
+              </p>
             </div>
           </div>
 
@@ -504,18 +587,44 @@ function Dashboard() {
 
             <div className="followup-card upcoming-card">
               <div className="followup-card-header">
+                <h3>Due Today</h3>
+                <span>📅</span>
+              </div>
+              <h2>{followUpReminders.dueToday.length}</h2>
+              <p>Follow-ups scheduled for today</p>
+            </div>
+
+            <div className="followup-card upcoming-card">
+              <div className="followup-card-header">
                 <h3>Upcoming</h3>
                 <span>🔔</span>
               </div>
               <h2>{followUpReminders.upcoming.length}</h2>
-              <p>Scheduled follow-ups</p>
+              <p>Future scheduled follow-ups</p>
             </div>
           </div>
 
           {followUpReminders.overdue.length > 0 && (
             <div className="followup-list">
               <h3>Overdue Applications</h3>
+
               {followUpReminders.overdue.map((job) => (
+                <div className="followup-item" key={job._id}>
+                  <div>
+                    <strong>{job.company}</strong>
+                    <p>{job.position}</p>
+                  </div>
+                  <span>{formatDate(job.followUpDate)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {followUpReminders.dueToday.length > 0 && (
+            <div className="followup-list">
+              <h3>Follow-ups Due Today</h3>
+
+              {followUpReminders.dueToday.map((job) => (
                 <div className="followup-item" key={job._id}>
                   <div>
                     <strong>{job.company}</strong>
@@ -530,6 +639,7 @@ function Dashboard() {
           {followUpReminders.upcoming.length > 0 && (
             <div className="followup-list">
               <h3>Upcoming Applications</h3>
+
               {followUpReminders.upcoming.map((job) => (
                 <div className="followup-item" key={job._id}>
                   <div>
@@ -543,9 +653,11 @@ function Dashboard() {
           )}
 
           {followUpReminders.overdue.length === 0 &&
+            followUpReminders.dueToday.length === 0 &&
             followUpReminders.upcoming.length === 0 && (
               <p className="no-followups">
-                No follow-up reminders yet. Add a follow-up date to an application.
+                No follow-up reminders yet. Add a follow-up date
+                to an application.
               </p>
             )}
         </section>
@@ -555,7 +667,9 @@ function Dashboard() {
           <div className="section-heading">
             <div>
               <h2>Career Insights</h2>
-              <p>Understand your job application performance.</p>
+              <p>
+                Understand your job application performance.
+              </p>
             </div>
           </div>
 
@@ -565,7 +679,9 @@ function Dashboard() {
                 <h3>Interview Rate</h3>
                 <span>◷</span>
               </div>
-              <p className="insight-value">{careerInsights.interviewRate}%</p>
+              <p className="insight-value">
+                {careerInsights.interviewRate}%
+              </p>
               <span className="insight-description">
                 Applications reaching interview stage
               </span>
@@ -576,7 +692,9 @@ function Dashboard() {
                 <h3>Offer Rate</h3>
                 <span>✓</span>
               </div>
-              <p className="insight-value">{careerInsights.offerRate}%</p>
+              <p className="insight-value">
+                {careerInsights.offerRate}%
+              </p>
               <span className="insight-description">
                 Applications resulting in offers
               </span>
@@ -587,7 +705,9 @@ function Dashboard() {
                 <h3>Rejection Rate</h3>
                 <span>×</span>
               </div>
-              <p className="insight-value">{careerInsights.rejectionRate}%</p>
+              <p className="insight-value">
+                {careerInsights.rejectionRate}%
+              </p>
               <span className="insight-description">
                 Applications marked as rejected
               </span>
@@ -605,17 +725,22 @@ function Dashboard() {
             {careerInsights.topRoles.length > 0 ? (
               <div className="top-roles-list">
                 {careerInsights.topRoles.map((role) => (
-                  <div className="role-item" key={role.name.toLowerCase()}>
+                  <div
+                    className="role-item"
+                    key={role.name.toLowerCase()}
+                  >
                     <span>{role.name}</span>
                     <strong>
-                      {role.count} application{role.count > 1 ? "s" : ""}
+                      {role.count} application
+                      {role.count > 1 ? "s" : ""}
                     </strong>
                   </div>
                 ))}
               </div>
             ) : (
               <p className="no-insights">
-                No job role data available yet. Add applications to see insights.
+                No job role data available yet. Add applications
+                to see insights.
               </p>
             )}
           </div>
@@ -634,9 +759,13 @@ function Dashboard() {
             <div className="section-heading">
               <div>
                 <h2>
-                  {editingJobId ? "Edit Application" : "Add New Application"}
+                  {editingJobId
+                    ? "Edit Application"
+                    : "Add New Application"}
                 </h2>
-                <p>Enter the details of your job application.</p>
+                <p>
+                  Enter the details of your job application.
+                </p>
               </div>
 
               <button
@@ -769,11 +898,16 @@ function Dashboard() {
         )}
 
         {/* Applications */}
-        <section className="applications-section" id="applications">
+        <section
+          className="applications-section"
+          id="applications"
+        >
           <div className="section-heading applications-heading">
             <div>
               <h2>My Applications</h2>
-              <p>Manage and track all your job applications.</p>
+              <p>
+                Manage and track all your job applications.
+              </p>
             </div>
             <span className="application-count">
               {filteredJobs.length} Applications
@@ -845,11 +979,17 @@ function Dashboard() {
             <>
               <div className="jobs-grid">
                 {paginatedJobs.map((job) => (
-                  <article className="job-card" key={job._id}>
+                  <article
+                    className="job-card"
+                    key={job._id}
+                  >
                     <div className="job-card-top">
                       <div className="company-avatar">
-                        {(job.company || "?").charAt(0).toUpperCase()}
+                        {(job.company || "?")
+                          .charAt(0)
+                          .toUpperCase()}
                       </div>
+
                       <span
                         className={`status-badge ${(job.status || "Applied").toLowerCase()}`}
                       >
@@ -861,9 +1001,15 @@ function Dashboard() {
                     <h4>{job.company}</h4>
 
                     <div className="job-details">
-                      <span>📍 {job.location || "Location not specified"}</span>
-                      <span>💼 {job.jobType || "Not specified"}</span>
-                      <span>📅 {formatDate(job.appliedDate)}</span>
+                      <span>
+                        📍 {job.location || "Location not specified"}
+                      </span>
+                      <span>
+                        💼 {job.jobType || "Not specified"}
+                      </span>
+                      <span>
+                        📅 {formatDate(job.appliedDate)}
+                      </span>
                     </div>
 
                     {job.jobLink && (
@@ -885,6 +1031,7 @@ function Dashboard() {
                       >
                         View Details
                       </button>
+
                       <button
                         type="button"
                         className="edit-button"
@@ -892,6 +1039,7 @@ function Dashboard() {
                       >
                         Edit
                       </button>
+
                       <button
                         type="button"
                         className="delete-button"
@@ -951,7 +1099,9 @@ function Dashboard() {
           >
             <div className="quick-view-header">
               <div>
-                <p className="quick-view-eyebrow">APPLICATION DETAILS</p>
+                <p className="quick-view-eyebrow">
+                  APPLICATION DETAILS
+                </p>
                 <h2 id="quick-view-title">Job Overview</h2>
               </div>
 
@@ -967,11 +1117,18 @@ function Dashboard() {
 
             <div className="quick-view-company">
               <div className="company-avatar">
-                {(selectedJob.company || "?").charAt(0).toUpperCase()}
+                {(selectedJob.company || "?")
+                  .charAt(0)
+                  .toUpperCase()}
               </div>
+
               <div>
-                <h3>{selectedJob.position || "Position not specified"}</h3>
-                <p>{selectedJob.company || "Company not specified"}</p>
+                <h3>
+                  {selectedJob.position || "Position not specified"}
+                </h3>
+                <p>
+                  {selectedJob.company || "Company not specified"}
+                </p>
               </div>
             </div>
 
@@ -987,22 +1144,30 @@ function Dashboard() {
 
               <div className="quick-view-detail">
                 <span>Location</span>
-                <strong>{selectedJob.location || "Not specified"}</strong>
+                <strong>
+                  {selectedJob.location || "Not specified"}
+                </strong>
               </div>
 
               <div className="quick-view-detail">
                 <span>Job Type</span>
-                <strong>{selectedJob.jobType || "Not specified"}</strong>
+                <strong>
+                  {selectedJob.jobType || "Not specified"}
+                </strong>
               </div>
 
               <div className="quick-view-detail">
                 <span>Applied Date</span>
-                <strong>{formatDate(selectedJob.appliedDate)}</strong>
+                <strong>
+                  {formatDate(selectedJob.appliedDate)}
+                </strong>
               </div>
 
               <div className="quick-view-detail">
                 <span>Follow-up Date</span>
-                <strong>{formatDate(selectedJob.followUpDate)}</strong>
+                <strong>
+                  {formatDate(selectedJob.followUpDate)}
+                </strong>
               </div>
             </div>
 
