@@ -1,15 +1,11 @@
 
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import * as pdfjsLib from "pdfjs-dist";
+
 import api from "../services/api";
 import "./AIJobMatch.css";
 
-// PDF worker configuration
-pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-  "pdfjs-dist/build/pdf.worker.min.mjs",
-  import.meta.url
-).toString();
+
 
 function AIJobMatch() {
   const navigate = useNavigate();
@@ -47,6 +43,13 @@ function AIJobMatch() {
 
     try {
       setExtracting(true);
+
+      const pdfjsLib = await import("pdfjs-dist");
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
+  "pdfjs-dist/build/pdf.worker.min.mjs",
+  import.meta.url
+).toString();
       setFileName(file.name);
 
       const arrayBuffer = await file.arrayBuffer();
