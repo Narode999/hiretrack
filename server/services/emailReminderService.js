@@ -3,6 +3,8 @@ import cron from "node-cron";
 import Job from "../models/job.js";
 import { sendEmail } from "./emailService.js";
 
+let isReminderRunning = false;
+
 const escapeHtml = (value = "") => {
   return String(value).replace(/[&<>"']/g, (char) => {
     const entities = {
@@ -18,6 +20,13 @@ const escapeHtml = (value = "") => {
 };
 
 const sendFollowUpReminders = async () => {
+  if (isReminderRunning) {
+    console.log("Previous reminder process is still running.");
+    return;
+  }
+
+  isReminderRunning = true;
+
   try {
     const todayStart = new Date();
     todayStart.setHours(0, 0, 0, 0);
@@ -33,7 +42,10 @@ const sendFollowUpReminders = async () => {
 
     for (const job of jobs) {
       try {
-        if (!job.user?.email) continue;
+        if (!job.user?.email) {
+          console.log(`No email found for job ${job._id}`);
+          continue;
+        }
 
         const followUpDay = new Date(job.followUpDate);
         followUpDay.setHours(0, 0, 0, 0);
@@ -42,7 +54,7 @@ const sendFollowUpReminders = async () => {
 
         const company = escapeHtml(job.company);
         const position = escapeHtml(job.position);
-        const name = escapeHtml(job.user.name);
+        const name = escapeHtml(job.user.name || "User");
 
         await sendEmail({
           to: job.user.email,
@@ -79,6 +91,8 @@ const sendFollowUpReminders = async () => {
     }
   } catch (error) {
     console.error("Follow-up reminder error:", error);
+  } finally {
+    isReminderRunning = false;
   }
 };
 

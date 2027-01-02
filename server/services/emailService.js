@@ -1,7 +1,13 @@
 
 import nodemailer from "nodemailer";
 
+let transporter;
+
 const getTransporter = () => {
+  if (transporter) {
+    return transporter;
+  }
+
   const host = process.env.EMAIL_HOST;
   const port = Number(process.env.EMAIL_PORT);
   const user = process.env.EMAIL_USER;
@@ -11,7 +17,7 @@ const getTransporter = () => {
     throw new Error("Email configuration is incomplete");
   }
 
-  return nodemailer.createTransport({
+  transporter = nodemailer.createTransport({
     host,
     port,
     secure: port === 465,
@@ -20,12 +26,13 @@ const getTransporter = () => {
       pass,
     },
   });
+
+  return transporter;
 };
 
 export const verifyEmailConnection = async () => {
   try {
-    const transporter = getTransporter();
-    await transporter.verify();
+    await getTransporter().verify();
 
     console.log("Email server connection successful");
     return true;
@@ -36,9 +43,11 @@ export const verifyEmailConnection = async () => {
 };
 
 export const sendEmail = async ({ to, subject, html }) => {
-  const transporter = getTransporter();
+  if (!to || !subject || !html) {
+    throw new Error("Recipient, subject and email content are required");
+  }
 
-  return transporter.sendMail({
+  return getTransporter().sendMail({
     from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
     to,
     subject,

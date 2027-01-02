@@ -1,5 +1,5 @@
 
-import Job from "../models/Job.js";
+import Job from "../models/job.js";
 import mongoose from "mongoose";
 
 // 1. Create Job
@@ -143,18 +143,41 @@ export const updateJob = async (req, res) => {
     }
 
     const oldStatus = job.status;
+    const newStatus = updates.status;
+
+    const terminalStatuses = ["Rejected", "Offer"];
+
+    const statusChanged =
+      Object.hasOwn(updates, "status") &&
+      newStatus !== oldStatus;
+
+    const followUpDateChanged =
+      Object.hasOwn(updates, "followUpDate") &&
+      String(updates.followUpDate || "") !==
+        String(job.followUpDate || "");
+
+    // Re-enable reminder when follow-up date changes
+    if (followUpDateChanged) {
+      job.followUpEmailSentAt = null;
+    }
+
+    // Re-enable reminder when job becomes active again
+    if (
+      statusChanged &&
+      terminalStatuses.includes(oldStatus) &&
+      !terminalStatuses.includes(newStatus)
+    ) {
+      job.followUpEmailSentAt = null;
+    }
 
     Object.assign(job, updates);
 
-    if (
-      Object.hasOwn(updates, "status") &&
-      updates.status !== oldStatus
-    ) {
+    if (statusChanged) {
       job.activities.push({
         action: "status_changed",
-        message: `Status changed from ${oldStatus} to ${updates.status}`,
+        message: `Status changed from ${oldStatus} to ${newStatus}`,
         fromStatus: oldStatus,
-        toStatus: updates.status,
+        toStatus: newStatus,
       });
     } else {
       job.activities.push({
