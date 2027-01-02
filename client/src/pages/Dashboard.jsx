@@ -275,6 +275,52 @@ function Dashboard() {
     };
   }, [jobs, stats]);
 
+  // Day 17 - Application Analytics
+const applicationAnalytics = useMemo(() => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const weeklyData = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(today);
+    date.setDate(today.getDate() - (6 - index));
+
+    const count = jobs.filter((job) => {
+      if (!job.appliedDate) return false;
+
+      const appliedDate = new Date(job.appliedDate);
+
+      if (Number.isNaN(appliedDate.getTime())) return false;
+
+      appliedDate.setHours(0, 0, 0, 0);
+
+      return appliedDate.getTime() === date.getTime();
+    }).length;
+
+    return {
+      day: date.toLocaleDateString("en-IN", {
+        weekday: "short",
+      }),
+      count,
+    };
+  });
+
+  const interviewReached = jobs.filter(
+    (job) =>
+      job.status === "Interview" ||
+      job.status === "Offer"
+  ).length;
+
+  const interviewToOfferRate = interviewReached
+    ? Math.round((stats.offers / interviewReached) * 100)
+    : 0;
+
+  return {
+    weeklyData,
+    interviewReached,
+    interviewToOfferRate,
+  };
+}, [jobs, stats.offers]);
+
   // Follow-up Reminder Calculations
   const followUpReminders = useMemo(() => {
     const today = new Date();
@@ -745,6 +791,127 @@ function Dashboard() {
             )}
           </div>
         </section>
+
+        {/* Day 17 - Application Analytics */}
+<section className="analytics-section">
+  <div className="section-heading">
+    <div>
+      <h2>Application Analytics</h2>
+      <p>Track your application trends and progress.</p>
+    </div>
+  </div>
+
+  <div className="analytics-grid">
+    {/* Weekly Trends */}
+    <div className="analytics-card weekly-analytics">
+      <h3>Weekly Application Trends</h3>
+      <p>Applications submitted in the last 7 days.</p>
+
+      <div className="weekly-chart">
+        {applicationAnalytics.weeklyData.map((item) => {
+          const maxCount = Math.max(
+            ...applicationAnalytics.weeklyData.map(
+              (day) => day.count
+            ),
+            1
+          );
+
+          return (
+            <div className="weekly-bar-item" key={item.day}>
+              <strong>{item.count}</strong>
+
+              <div className="weekly-bar-track">
+                <div
+                  className="weekly-bar"
+                  style={{
+                    height: `${(item.count / maxCount) * 100}%`,
+                  }}
+                />
+              </div>
+
+              <span>{item.day}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+
+    {/* Status Breakdown */}
+    <div className="analytics-card">
+      <h3>Application Status Breakdown</h3>
+      <p>Current distribution of your applications.</p>
+
+      <div className="status-analytics-list">
+        {[
+          {
+            label: "Applied",
+            count: stats.applied,
+            color: "analytics-blue",
+          },
+          {
+            label: "Interview",
+            count: stats.interview,
+            color: "analytics-orange",
+          },
+          {
+            label: "Offer",
+            count: stats.offers,
+            color: "analytics-green",
+          },
+          {
+            label: "Rejected",
+            count: stats.rejected,
+            color: "analytics-red",
+          },
+        ].map((item) => {
+          const percentage = stats.total
+            ? Math.round((item.count / stats.total) * 100)
+            : 0;
+
+          return (
+            <div className="status-analytics-item" key={item.label}>
+              <div className="status-analytics-info">
+                <span>{item.label}</span>
+                <strong>
+                  {item.count} ({percentage}%)
+                </strong>
+              </div>
+
+              <div className="status-progress-track">
+                <div
+                  className={`status-progress-fill ${item.color}`}
+                  style={{ width: `${percentage}%` }}
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  </div>
+
+  {/* Conversion Insights */}
+  <div className="conversion-card">
+    <h3>Application Conversion Insights</h3>
+    <p>Understand how your applications progress.</p>
+
+    <div className="conversion-grid">
+      <div>
+        <span>Applications Reaching Interview</span>
+        <strong>
+          {applicationAnalytics.interviewReached}
+        </strong>
+      </div>
+
+      <div>
+        <span>Interview to Offer Rate</span>
+        <strong>
+          {applicationAnalytics.interviewToOfferRate}%
+        </strong>
+      </div>
+    </div>
+  </div>
+</section>
 
         {message && (
           <div className="message-box" role="status">
